@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dev Engine</title>
+  <style>
+    /* Global Reset */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* Allow scrolling when necessary, but don't show scrollbar by default */
+    html, body {
+      height: 100%;
+      overflow: auto; /* Allows scrolling when content overflows */
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      transition: transform 0.3s ease;
+      overflow-x: hidden; /* Prevent horizontal overflow */
+    }
+
+    /* Google-like Logo */
+    .logo {
+      font-size: 64px;
+      font-weight: bold;
+      color: #4285f4;
+      margin-top: 150px;
+      text-align: center;
+    }
+    .logo span:nth-child(2) { color: #ea4335; }
+    .logo span:nth-child(3) { color: #fbbc05; }
+    .logo span:nth-child(4) { color: #34a853; }
+
+    /* Search Bar */
+    .search-container {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative; /* Make it relative to position the icon inside */
+      width: 100%;
+      max-width: 584px;
+    }
+
+    .search-container input {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      border: 1px solid #dcdfe1;
+      border-radius: 24px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+      outline: none;
+      padding-right: 40px; /* Space for the search icon */
+    }
+
+    .search-container button {
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      position: absolute;
+      right: 20px; /* Align the icon to the right side of the input */
+    }
+
+    .search-container button img {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* Search Results */
+    .results {
+      width: 100%;
+      max-width: 584px;
+      margin-top: 40px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .query-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1a0dab;
+      margin-bottom: 20px;
+    }
+
+    .result-item {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1);
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .result-item a {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1a0dab;
+      text-decoration: none;
+    }
+
+    .result-item a:hover {
+      text-decoration: underline;
+    }
+
+    .result-item p {
+      color: #4d5156;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-top: 5px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: auto;
+      font-size: 14px;
+      color: #70757a;
+      text-align: center;
+      padding: 20px;
+      width: 100%;
+      background-color: white;
+      border-top: 1px solid #e8eaed;
+    }
+
+    footer a {
+      color: #4285f4;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Move to left transition when clicking the search button */
+    .move-left {
+      transform: translateX(0); /* Ensure it stays within the viewport */
+    }
+
+    .show-results .results {
+      opacity: 1;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- Google-like Logo -->
+  <div class="logo">
+    <span>D</span><span>e</span><span>v</span> <span>E</span><span>n</span><span>g</span><span>i</span><span>n</span><span>e</span>
+  </div>
+
+  <!-- Search bar -->
+  <div class="search-container">
+    <input
+      type="text"
+      id="search-bar"
+      placeholder="Search on Dev Engine..."
+      onkeydown="checkEnter(event)" 
+    />
+    <button onclick="performSearch()">
+      <img src="https://img.icons8.com/material-outlined/24/000000/search.png" alt="Search Icon">
+    </button>
+  </div>
+
+  <!-- Search results -->
+  <div id="results" class="results"></div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Dev Engine © 2025 | <a href="#">Privacy</a> | <a href="#">Terms</a></p>
+  </footer>
+
+  <script>
+    const API_KEY = 'AIzaSyB124w_tHZ03kLz0-49YrfJvKAOnsUQz5U'; // Replace with your Google API Key
+    const CX = '519e4ee76c5f14445'; // Replace with your Search Engine ID
+
+    async function performSearch() {
+      const query = document.getElementById('search-bar').value.trim();
+      const resultsDiv = document.getElementById('results');
+
+      // Clear previous results
+      resultsDiv.innerHTML = '';
+
+      if (!query) {
+        resultsDiv.innerHTML = '<p>Please enter a search query.</p>';
+        return;
+      }
+
+      // Display the search query in the results section
+      const queryTitle = document.createElement('div');
+      queryTitle.className = 'query-title';
+      queryTitle.innerHTML = `Results for: <strong>"${query}"</strong>`;
+      resultsDiv.appendChild(queryTitle);
+
+      try {
+        const response = await fetch(
+          `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(query)}&key=${API_KEY}&cx=${CX}`
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch search results.');
+        }
+
+        const data = await response.json();
+
+        if (data.items && data.items.length > 0) {
+          data.items.forEach(item => {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'result-item';
+            resultDiv.innerHTML = `
+              <a href="${item.link}" target="_blank">${item.title}</a>
+              <p>${item.snippet}</p>
+            `;
+            resultsDiv.appendChild(resultDiv);
+          });
+        } else {
+          resultsDiv.innerHTML = '<p>No results found.</p>';
+        }
+
+        // Show the results after the search is performed
+        document.body.classList.add('move-left');
+        
+        // Show the results after the animation
+        setTimeout(() => {
+          document.body.classList.add('show-results');
+        }, 500);
+
+      } catch (error) {
+        console.error(error);
+        resultsDiv.innerHTML = '<p>An error occurred while fetching search results.</p>';
+      }
+    }
+
+    function checkEnter(event) {
+      // Check if the Enter key is pressed
+      if (event.key === 'Enter') {
+        performSearch();
+      }
+    }
+  </script>
+</body>
+</html>
